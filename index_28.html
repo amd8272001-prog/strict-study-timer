@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <title>Strict Study Timer & Topic Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --border: #475569;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); min-height: 100vh; padding: 16px; line-height: 1.5; }
+    .container { max-width: 980px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    header h1 { font-size: 1.35rem; letter-spacing: -0.02em; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid var(--danger); padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .shield-badge { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid var(--success); padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    #installBtn { display: none; background: var(--success); color: #052e16; padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; border: none; cursor: pointer; }
+    .stats-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+    .grid-main { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; }
+    @media (max-width: 820px) { .grid-main { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .timer-box { text-align: center; padding: 20px 14px; border-radius: 12px; background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border); margin-bottom: 14px; }
+    .timer-box.break-mode { border-color: var(--warning); background: rgba(245, 158, 11, 0.08); }
+    .timer-box.overtime-mode { border-color: var(--danger); background: rgba(239, 68, 68, 0.12); }
+    .mode-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .break-mode .mode-pill { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .overtime-mode .mode-pill { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+    .active-subject { font-size: 0.85rem; color: var(--muted); }
+    .active-topic { font-size: 1.15rem; font-weight: 700; margin: 4px 0 10px; }
+    .clock-display { font-size: 3.1rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.03em; margin: 4px 0; }
+    .sub-timer { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+    .progress-wrap { height: 8px; background: var(--card-light); border-radius: 999px; overflow: hidden; margin-top: 12px; }
+    .progress-bar { height: 100%; width: 0%; background: var(--primary); transition: width 0.5s linear; }
+    .break-mode .progress-bar { background: var(--warning); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+    button { border: none; border-radius: 8px; padding: 10px 14px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: 0.15s ease; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-warning { background: var(--warning); color: #451a03; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: var(--card-light); color: var(--text); }
+    .form-group { margin-bottom: 10px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input, select { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.9rem; }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .topic-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+    .topic-item { background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .topic-item.done { opacity: 0.65; border-color: var(--success); }
+    .topic-item.active-item { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .topic-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .topic-title { font-weight: 600; font-size: 0.92rem; }
+    .done .topic-title { text-decoration: line-through; }
+    .topic-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .topic-actions button { padding: 5px 9px; font-size: 0.78rem; }
+    .warning-banner { background: rgba(239, 68, 68, 0.14); border: 1px solid var(--danger); color: #fecaca; padding: 10px 12px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 12px; display: none; }
+    .rules-list { font-size: 0.82rem; color: var(--muted); padding-left: 16px; }
+    .rules-list li { margin-bottom: 5px; }
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border); font-size: 0.8rem; cursor: pointer; }
+    .chip.blocked { border-color: var(--danger); background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+    .shield-note { font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
+    .inline-add { display: flex; gap: 8px; margin-top: 8px; }
+    .inline-add input { flex: 1; }
+    .lock-overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.96); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .lock-overlay.active { display: flex; }
+    .lock-box { max-width: 440px; width: 100%; background: var(--card); border: 2px solid var(--danger); border-radius: 16px; padding: 24px; text-align: center; }
+    .lock-box h3 { color: #fca5a5; font-size: 1.3rem; margin-bottom: 8px; }
+    .lock-box p { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
+    .lock-count { font-size: 2rem; font-weight: 800; color: var(--warning); margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <div id="lockOverlay" class="lock-overlay">
+    <div class="lock-box">
+      <h3>DISTRACTION DETECTED!</h3>
+      <p>Timer chalte waqt aapne app/tab chhoda (Telegram / Instagram / YouTube ya koi aur). Strictness Strike jud gayi hai.</p>
+      <div class="lock-count" id="lockCooldown">10s</div>
+      <p style="font-size:0.78rem;">Focus lock khatam hone ka intezar karein, phir study resume hogi.</p>
+      <button id="unlockBtn" class="btn-danger" style="width:100%;" onclick="dismissLock()" disabled>Back to Study</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <div>
+        <h1>Strict Study Timer</h1>
+        <p style="font-size:0.8rem; color:var(--muted);">60 min padhai + 7 min break &bull; Distraction Shield ON</p>
+      </div>
+      <div class="header-right">
+        <button id="installBtn" onclick="installApp()">Install App</button>
+        <div id="shieldStatus" class="shield-badge">SHIELD: ARMED</div>
+        <div class="badge">STRICT MODE</div>
+      </div>
+    </header>
+
+    <div id="alertBanner" class="warning-banner"></div>
+
+    <div class="stats-bar">
+      <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value" id="statCompleted">0 / 0</div></div>
+      <div class="stat-card"><div class="stat-label">Study Time</div><div class="stat-value" id="statStudyTime">0m</div></div>
+      <div class="stat-card"><div class="stat-label">7-Min Breaks</div><div class="stat-value" id="statBreaks">0</div></div>
+      <div class="stat-card"><div class="stat-label">Strikes</div><div class="stat-value" id="statStrikes" style="color:#fca5a5;">0</div></div>
+      <div class="stat-card"><div class="stat-label">Distractions</div><div class="stat-value" id="statDistractions" style="color:#fcd34d;">0</div></div>
+    </div>
+
+    <div class="grid-main">
+      <div>
+        <div class="card">
+          <h2>
+            <span>Focus Console</span>
+            <button class="btn-ghost" style="padding:4px 9px; font-size:0.75rem;" onclick="toggleFullscreen()">Fullscreen</button>
+          </h2>
+          <div id="timerBox" class="timer-box">
+            <div id="modePill" class="mode-pill">Idle</div>
+            <div id="activeSubject" class="active-subject">Koi topic select karein</div>
+            <div id="activeTopic" class="active-topic">Ready to study?</div>
+            <div id="clockDisplay" class="clock-display">00:00</div>
+            <div id="subTimer" class="sub-timer">Next 7-min break in: 60:00</div>
+            <div class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
+          </div>
+          <div class="controls">
+            <button id="btnStart" class="btn-primary" onclick="startTimer()" disabled>Start / Resume</button>
+            <button id="btnPause" class="btn-warning" onclick="pauseTimer()" disabled>Pause (Strike +1)</button>
+            <button id="btnComplete" class="btn-success" onclick="completeActiveTopic()" disabled>Mark Complete</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Distraction Shield (Blocklist)</span>
+            <button class="btn-ghost" style="padding:4px 8px; font-size:0.72rem;" onclick="copyBlocklist()">Copy List</button>
+          </h2>
+          <div id="blockChips" class="chip-grid"></div>
+          <div class="inline-add">
+            <input type="text" id="newBlockInput" placeholder="e.g. reels, shorts, discord.com" />
+            <button class="btn-danger" onclick="addBlockedItem()">Block</button>
+          </div>
+          <p class="shield-note">
+            <strong>Note:</strong> Browser/PWA sandboxing ki wajah se koi web app phone ke andar Telegram/Instagram app ko force-kill nahi kar sakti. Lekin timer chalte waqt aap switch karte hain to <strong>Strike +1, alarm aur 10s Lock Overlay</strong> active ho jayega. Extra strict blocking ke liye Android me <strong>Digital Wellbeing / App Timer</strong> ya <strong>Focus Mode</strong> me in apps ko lock rakhein.
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>Strict Rules</h2>
+          <ul class="rules-list">
+            <li><strong>60 + 7 Rule:</strong> Har 60 minute padhai ke baad automatic <strong>7 minute ka break</strong> shuru hoga.</li>
+            <li><strong>Distraction Lock:</strong> Timer chalte waqt switch karne par Strike +1 aur 10s lock screen.</li>
+            <li><strong>Mandatory Break:</strong> 7-minute ka break skip nahi hoga.</li>
+            <li><strong>Pause Penalty:</strong> Pause karne par reason dena hoga aur +1 Strike count hogi.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Add New Topic</h2>
+          <div class="form-group">
+            <label for="subjectSelect">Subject</label>
+            <select id="subjectSelect" onchange="toggleCustomSubject()">
+              <option value="Principles of Management">Principles of Management</option>
+              <option value="Environmental Science">Environmental Science</option>
+              <option value="Business Mathematics">Business Mathematics</option>
+              <option value="Business English">Business English</option>
+              <option value="Business Communication">Business Communication</option>
+              <option value="Financial Accounting">Financial Accounting</option>
+              <option value="IT Application">IT Application</option>
+              <option value="__custom__">+ Other Subject...</option>
+            </select>
+          </div>
+          <div class="form-group" id="customSubjectWrap" style="display:none;">
+            <label for="customSubject">Custom Subject Name</label>
+            <input type="text" id="customSubject" placeholder="e.g. Economics" />
+          </div>
+          <div class="form-group">
+            <label for="topicInput">Topic Name</label>
+            <input type="text" id="topicInput" placeholder="e.g. Planning & Decision Making" />
+          </div>
+          <div class="row-2">
+            <div class="form-group"><label for="durationHours">Hours</label><input type="number" id="durationHours" min="0" max="12" value="1" /></div>
+            <div class="form-group"><label for="durationMins">Minutes</label><input type="number" id="durationMins" min="0" max="59" value="30" /></div>
+          </div>
+          <button class="btn-primary" style="width:100%; margin-top:4px;" onclick="addTopic()">+ Add Topic to Queue</button>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Study Queue</span>
+            <button class="btn-ghost" style="padding:4px 8px; font-size:0.72rem;" onclick="resetAllData()">Reset All</button>
+          </h2>
+          <div id="topicList" class="topic-list">
+            <p style="font-size:0.84rem; color:var(--muted); text-align:center; padding:16px 0;">Abhi koi topic add nahi kiya hai.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBtn').style.display = 'inline-block';
+    });
+
+    async function installApp() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('installBtn').style.display = 'none';
+    }
+
+    const HOUR_SEC = 60 * 60;
+    const BREAK_SEC = 7 * 60;
+    const DEFAULT_BLOCKS = ['Telegram', 'Instagram', 'YouTube', 'WhatsApp', 'X / Twitter'];
+
+    let state = {
+      topics: [], activeId: null, mode: 'idle',
+      studySinceBreakSec: 0, breakRemainingSec: BREAK_SEC,
+      totalStudySec: 0, breaksTaken: 0, strikes: 0, distractions: 0,
+      blocklist: [...DEFAULT_BLOCKS]
+    };
+
+    let timerInterval = null;
+    let lockInterval = null;
+    let lockLeft = 0;
+
+    function loadState() {
+      const saved = localStorage.getItem('strict_study_pwa_v2');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          if (!Array.isArray(state.blocklist) || state.blocklist.length === 0) {
+            state.blocklist = [...DEFAULT_BLOCKS];
+          }
+          if (state.mode === 'study') state.mode = 'paused';
+        } catch (e) {}
+      }
+      renderAll();
+    }
+
+    function saveState() {
+      localStorage.setItem('strict_study_pwa_v2', JSON.stringify(state));
+    }
+
+    function playBeep(times = 3, freq = 660) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        for (let i = 0; i < times; i++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.value = freq;
+          gain.gain.value = 0.14;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          const start = ctx.currentTime + i * 0.25;
+          osc.start(start);
+          osc.stop(start + 0.16);
+        }
+      } catch (e) {}
+    }
+
+    function showBanner(msg) {
+      const b = document.getElementById('alertBanner');
+      b.textContent = msg;
+      b.style.display = 'block';
+      setTimeout(() => { b.style.display = 'none'; }, 7000);
+    }
+
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      if (h > 0) return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+      return `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+    }
+
+    function toggleCustomSubject() {
+      const sel = document.getElementById('subjectSelect').value;
+      document.getElementById('customSubjectWrap').style.display = sel === '__custom__' ? 'block' : 'none';
+    }
+
+    function addBlockedItem() {
+      const inp = document.getElementById('newBlockInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!state.blocklist.some(x => x.toLowerCase() === val.toLowerCase())) {
+        state.blocklist.push(val);
+        saveState();
+        renderBlocklist();
+      }
+      inp.value = '';
+    }
+
+    function removeBlockedItem(item) {
+      if (state.mode === 'study') return showBanner('Timer chalte waqt blocklist remove nahi kar sakte!');
+      state.blocklist = state.blocklist.filter(x => x !== item);
+      saveState();
+      renderBlocklist();
+    }
+
+    function copyBlocklist() {
+      const txt = state.blocklist.join(', ');
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      showBanner(`Blocklist copied: ${txt}`);
+    }
+
+    function addTopic() {
+      const sel = document.getElementById('subjectSelect').value;
+      const subject = sel === '__custom__' ? document.getElementById('customSubject').value.trim() : sel;
+      const title = document.getElementById('topicInput').value.trim();
+      const hrs = parseInt(document.getElementById('durationHours').value || '0', 10);
+      const mins = parseInt(document.getElementById('durationMins').value || '0', 10);
+      const totalSec = (hrs * 3600) + (mins * 60);
+
+      if (!subject) return showBanner('Please subject ka naam likhein.');
+      if (!title) return showBanner('Please topic ka naam likhein.');
+      if (totalSec <= 0) return showBanner('Duration kam se kam 1 minute hona chahiye.');
+
+      const topic = { id: Date.now().toString(), subject, title, targetSec: totalSec, remainingSec: totalSec, done: false };
+      state.topics.push(topic);
+      if (!state.activeId) state.activeId = topic.id;
+      document.getElementById('topicInput').value = '';
+      saveState();
+      renderAll();
+    }
+
+    function selectTopic(id) {
+      if (state.mode === 'study' || state.mode === 'break') return showBanner('Pehle current topic ya break complete hone dein!');
+      state.activeId = id;
+      state.mode = 'idle';
+      saveState();
+      renderAll();
+    }
+
+    function getActiveTopic() {
+      return state.topics.find(t => t.id === state.activeId) || null;
+    }
+
+    function startTimer() {
+      const topic = getActiveTopic();
+      if (!topic || topic.done || state.mode === 'break') return;
+      state.mode = 'study';
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(tick, 1000);
+      saveState();
+      renderAll();
+    }
+
+    function pauseTimer() {
+      if (state.mode !== 'study') return;
+      const reason = prompt('Strict Mode: Pause karne ka reason likhein (Strike +1 hogi):');
+      if (reason === null) return;
+      clearInterval(timerInterval);
+      state.mode = 'paused';
+      state.strikes += 1;
+      showBanner(`Timer paused. Reason: ${reason || 'No reason'}. Strictness Strike +1!`);
+      saveState();
+      renderAll();
+    }
+
+    function tick() {
+      const topic = getActiveTopic();
+      if (!topic) { clearInterval(timerInterval); state.mode = 'idle'; renderAll(); return; }
+
+      if (state.mode === 'break') {
+        state.breakRemainingSec -= 1;
+        if (state.breakRemainingSec <= 0) {
+          playBeep(3, 880);
+          state.breakRemainingSec = BREAK_SEC;
+          state.studySinceBreakSec = 0;
+          state.mode = 'study';
+          showBanner('7-minute break khatam! Ab wapas padhai shuru!');
+        }
+        saveState(); renderAll(); return;
+      }
+
+      if (state.mode === 'study') {
+        topic.remainingSec -= 1;
+        state.studySinceBreakSec += 1;
+        state.totalStudySec += 1;
+
+        if (state.studySinceBreakSec >= HOUR_SEC) {
+          playBeep(3, 520);
+          state.mode = 'break';
+          state.breakRemainingSec = BREAK_SEC;
+          state.breaksTaken += 1;
+          showBanner('1 ghanta poora hua! Mandatory 7-minute ka break shuru.');
+        }
+
+        if (topic.remainingSec === 0) {
+          playBeep(4, 920);
+          showBanner('Topic ka target time khatam! Complete hone par "Mark Complete" dabayein.');
+        }
+
+        saveState(); renderAll();
+      }
+    }
+
+    function completeActiveTopic() {
+      const topic = getActiveTopic();
+      if (!topic) return;
+      if (state.mode === 'break') return showBanner('Break khatam hone ka intezar karein!');
+      if (!confirm(`Kya "${topic.title}" sach me 100% complete ho gaya hai?`)) return;
+
+      clearInterval(timerInterval);
+      topic.done = true;
+      state.mode = 'idle';
+      state.studySinceBreakSec = 0;
+      const next = state.topics.find(t => !t.done);
+      state.activeId = next ? next.id : null;
+      playBeep(2, 740);
+      saveState(); renderAll();
+    }
+
+    function deleteTopic(id) {
+      if (state.activeId === id && (state.mode === 'study' || state.mode === 'break')) return showBanner('Active topic ko delete nahi kar sakte.');
+      state.topics = state.topics.filter(t => t.id !== id);
+      if (state.activeId === id) {
+        const next = state.topics.find(t => !t.done);
+        state.activeId = next ? next.id : null;
+      }
+      saveState(); renderAll();
+    }
+
+    function resetAllData() {
+      if (!confirm('Kya saara data aur history reset karna hai?')) return;
+      clearInterval(timerInterval);
+      localStorage.removeItem('strict_study_pwa_v2');
+      state = {
+        topics: [], activeId: null, mode: 'idle', studySinceBreakSec: 0,
+        breakRemainingSec: BREAK_SEC, totalStudySec: 0, breaksTaken: 0,
+        strikes: 0, distractions: 0, blocklist: [...DEFAULT_BLOCKS]
+      };
+      renderAll();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    function triggerDistractionLock() {
+      state.strikes += 1;
+      state.distractions += 1;
+      saveState();
+      renderAll();
+      playBeep(4, 340);
+
+      lockLeft = 10;
+      const overlay = document.getElementById('lockOverlay');
+      const countEl = document.getElementById('lockCooldown');
+      const btn = document.getElementById('unlockBtn');
+      overlay.classList.add('active');
+      btn.disabled = true;
+      countEl.textContent = `${lockLeft}s`;
+
+      if (lockInterval) clearInterval(lockInterval);
+      lockInterval = setInterval(() => {
+        lockLeft -= 1;
+        countEl.textContent = `${Math.max(0, lockLeft)}s`;
+        if (lockLeft <= 0) {
+          clearInterval(lockInterval);
+          btn.disabled = false;
+        }
+      }, 1000);
+    }
+
+    function dismissLock() {
+      document.getElementById('lockOverlay').classList.remove('active');
+      showBanner('Focus lock khatam. Ab distraction ke bina padhai karein!');
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.mode === 'study') {
+        triggerDistractionLock();
+      }
+    });
+
+    function renderBlocklist() {
+      const wrap = document.getElementById('blockChips');
+      wrap.innerHTML = state.blocklist.map(item => `
+        <span class="chip blocked" onclick="removeBlockedItem('${item.replace(/'/g, "\'")}')" title="Tap to remove when idle">
+          🚫 ${item} ${state.mode !== 'study' ? '×' : ''}
+        </span>
+      `).join('');
+    }
+
+    function renderAll() {
+      const doneCount = state.topics.filter(t => t.done).length;
+      document.getElementById('statCompleted').textContent = `${doneCount} / ${state.topics.length}`;
+      document.getElementById('statStudyTime').textContent = `${Math.floor(state.totalStudySec / 60)}m`;
+      document.getElementById('statBreaks').textContent = state.breaksTaken;
+      document.getElementById('statStrikes').textContent = state.strikes;
+      document.getElementById('statDistractions').textContent = state.distractions;
+
+      const shield = document.getElementById('shieldStatus');
+      shield.textContent = state.mode === 'study' ? 'SHIELD: LOCKED' : 'SHIELD: ARMED';
+
+      const box = document.getElementById('timerBox');
+      const pill = document.getElementById('modePill');
+      const sub = document.getElementById('activeSubject');
+      const topEl = document.getElementById('activeTopic');
+      const clk = document.getElementById('clockDisplay');
+      const subT = document.getElementById('subTimer');
+      const bar = document.getElementById('progressBar');
+      const btnStart = document.getElementById('btnStart');
+      const btnPause = document.getElementById('btnPause');
+      const btnComplete = document.getElementById('btnComplete');
+
+      box.className = 'timer-box';
+      const active = getActiveTopic();
+
+      if (!active) {
+        pill.textContent = 'Idle'; sub.textContent = 'Queue me topic add karein';
+        topEl.textContent = 'No active topic'; clk.textContent = '00:00';
+        subT.textContent = 'Next 7-min break in: 60:00'; bar.style.width = '0%';
+        btnStart.disabled = true; btnPause.disabled = true; btnComplete.disabled = true;
+      } else if (state.mode === 'break') {
+        box.classList.add('break-mode'); pill.textContent = 'Mandatory 7-Min Break';
+        sub.textContent = 'Relax your eyes & drink water'; topEl.textContent = active.title;
+        clk.textContent = formatMMSS(state.breakRemainingSec);
+        subT.textContent = 'Break khatam hone ke baad timer khud resume hoga';
+        bar.style.width = `${Math.min(100, Math.max(0, ((BREAK_SEC - state.breakRemainingSec) / BREAK_SEC) * 100))}%`;
+        btnStart.disabled = true; btnPause.disabled = true; btnComplete.disabled = true;
+      } else {
+        const isOvertime = active.remainingSec < 0;
+        if (isOvertime) box.classList.add('overtime-mode');
+        pill.textContent = state.mode === 'study' ? (isOvertime ? 'Overtime - Finish Fast!' : 'Studying') : (state.mode === 'paused' ? 'Paused' : 'Ready');
+        sub.textContent = active.subject; topEl.textContent = active.title;
+        clk.textContent = isOvertime ? `+${formatMMSS(Math.abs(active.remainingSec))}` : formatMMSS(active.remainingSec);
+        subT.textContent = `Next 7-min break in: ${formatMMSS(Math.max(0, HOUR_SEC - state.studySinceBreakSec))}`;
+        bar.style.width = `${Math.min(100, Math.max(0, ((active.targetSec - active.remainingSec) / active.targetSec) * 100))}%`;
+        btnStart.disabled = (state.mode === 'study');
+        btnPause.disabled = (state.mode !== 'study');
+        btnComplete.disabled = false;
+      }
+
+      renderBlocklist();
+
+      const listEl = document.getElementById('topicList');
+      if (state.topics.length === 0) {
+        listEl.innerHTML = '<p style="font-size:0.84rem; color:var(--muted); text-align:center; padding:16px 0;">Abhi koi topic add nahi kiya hai.</p>';
+        return;
+      }
+      listEl.innerHTML = state.topics.map(t => {
+        const isActive = t.id === state.activeId;
+        const minsTarget = Math.round(t.targetSec / 60);
+        const remText = t.done ? 'Completed' : (t.remainingSec < 0 ? `Overtime +${formatMMSS(Math.abs(t.remainingSec))}` : `Left: ${formatMMSS(t.remainingSec)}`);
+        return `
+          <div class="topic-item ${t.done ? 'done' : ''} ${isActive ? 'active-item' : ''}">
+            <div><div class="topic-title">${t.title}</div><div class="topic-meta">${t.subject} &bull; ${minsTarget}m &bull; ${remText}</div></div>
+            <div class="topic-actions">
+              ${!t.done && !isActive ? `<button class="btn-primary" onclick="selectTopic('${t.id}')">Select</button>` : ''}
+              <button class="btn-ghost" onclick="deleteTopic('${t.id}')">✕</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+    loadState();
+  </script>
+</body>
+</html>
